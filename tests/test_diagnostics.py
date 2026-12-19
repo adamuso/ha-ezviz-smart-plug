@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -19,13 +19,14 @@ async def test_diagnostics_probe(
     await hass.async_block_till_done()
     mock_client.get_device_feature_value.side_effect = RuntimeError("no such prop")
 
-    plug = MagicMock()
-    plug.get_energy_history.return_value = ({"time": "2026-12-19 18", "electricity": 1.5},)
-    with patch("pyezvizapi.devices.smart_plug.EzvizSmartPlug", return_value=plug):
-        diag = await async_get_config_entry_diagnostics(hass, config_entry)
+    rows = {"meta": {"code": 200}, "data": [{"time": "2026-12-19 18", "electricity": 1.5}]}
+    mock_client._session.get.return_value.json.return_value = rows
+    diag = await async_get_config_entry_diagnostics(hass, config_entry)
 
     probe = diag["probe"]["plug_0"]
-    assert probe["energy_hour_today"] == {"ok": ({"time": "2026-12-19 18", "electricity": 1.5},)}
+    assert probe["energy_hour_today"] == {"ok": rows}
     assert all("error" in v for v in probe["features"].values())
     assert probe["raw_record"]["deviceInfos"]["mac"] == "**REDACTED**"
     assert diag["entry"]["session_id"] == "**REDACTED**"
+    url = mock_client._session.get.call_args_list[0].args[0]
+    assert url.startswith("https://apiieu.ezvizlife.com/v3/smarthome/outlet/records/hour/from/")
