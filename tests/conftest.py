@@ -37,6 +37,7 @@ def make_record(
     status: int = 1,
     is_on: bool | None = True,
     name: str = "Presa EZVIZ",
+    outlet: dict | None = None,
 ):
     """Build a fake pyezvizapi EzvizDeviceRecord."""
     return SimpleNamespace(
@@ -46,7 +47,10 @@ def make_record(
         version="V1.0.0",
         status=status,
         switches={14: is_on} if is_on is not None else {},
-        raw={"deviceInfos": {"deviceType": "CS-T30-10A-EU", "mac": "AA:BB:CC:DD:EE:FF"}},
+        raw={
+            "deviceInfos": {"deviceType": "CS-T30-10A-EU", "mac": "AA:BB:CC:DD:EE:FF"},
+            **({"FEATURE_INFO": {"0": {"global": {"OutletControl": outlet}}}} if outlet else {}),
+        },
     )
 
 

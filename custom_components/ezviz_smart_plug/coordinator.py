@@ -45,6 +45,34 @@ class EzvizPlug:
     mac: str | None
     online: bool
     is_on: bool | None
+    power: float | None = None
+
+
+def _outlet_control(raw: dict[str, Any]) -> dict[str, Any]:
+    """Return the OutletControl feature block of a raw record, if any.
+
+    Newer plugs (e.g. CS-T30-10E) report state and live power here instead of
+    in SWITCH: FEATURE_INFO -> "0" -> global -> OutletControl.
+    """
+    feature_info = raw.get("FEATURE_INFO")
+    if not isinstance(feature_info, dict):
+        return {}
+    for channel in feature_info.values():
+        if not isinstance(channel, dict):
+            continue
+        block = (channel.get("global") or {}).get("OutletControl")
+        if isinstance(block, dict):
+            return block
+    return {}
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    try:
+        return float(value)
+    except ValueError:
+        return None
 
 
 def parse_plugs(records: dict[str, Any]) -> dict[str, EzvizPlug]:
@@ -57,8 +85,13 @@ def parse_plugs(records: dict[str, Any]) -> dict[str, EzvizPlug]:
     for serial, record in records.items():
         if getattr(record, "device_category", None) != DeviceCatagories.SOCKET.value:
             continue
-        info = (record.raw or {}).get("deviceInfos") or {}
+        raw = record.raw or {}
+        info = raw.get("deviceInfos") or {}
         switches = record.switches or {}
+        outlet = _outlet_control(raw)
+        is_on = switches.get(DeviceSwitchType.PLUG.value)
+        if is_on is None and isinstance(outlet.get("OutletSwitch"), bool):
+            is_on = outlet["OutletSwitch"]
         plugs[serial] = EzvizPlug(
             serial=serial,
             name=record.name or serial,
@@ -66,7 +99,8 @@ def parse_plugs(records: dict[str, Any]) -> dict[str, EzvizPlug]:
             firmware=record.version,
             mac=info.get("mac"),
             online=record.status != STATUS_OFFLINE,
-            is_on=switches.get(DeviceSwitchType.PLUG.value),
+            is_on=is_on,
+            power=_number(outlet.get("CurrentPower")),
         )
     return plugs
 

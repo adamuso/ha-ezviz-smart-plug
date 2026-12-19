@@ -6,6 +6,7 @@ The core Home Assistant `ezviz` integration supports cameras, lights and sirens 
 
 ## Features
 - One `switch` (outlet) per plug, with on/off and the real state from the cloud.
+- A `sensor` with the live power draw (W) for plugs that report it, such as the CS-T30-10E. Feed it to an Integral (Riemann sum) helper to get kWh for the Energy dashboard.
 - Plugs are detected by the **device category** reported by EZVIZ, not by the serial number, so every plug model in your account is picked up.
 - Plugs added to the account later appear automatically; offline plugs are shown as unavailable.
 - Sign in with e-mail and password, **MFA verification code** supported, automatic **re-authentication** when the session expires. The password is never stored, only the session tokens.

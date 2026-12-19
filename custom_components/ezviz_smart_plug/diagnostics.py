@@ -1,8 +1,8 @@
 """Diagnostics for the EZVIZ Smart Plug integration.
 
 Modified: besides the parsed plug state, the dump also probes the EZVIZ cloud
-for the raw device record and the outlet energy history, so the shape of the
-energy data can be inspected before sensors are built on it. Only read (GET)
+for the raw device record and the outlet energy history (hour/day/month buckets
+with eleAmount and eleFee), to check what the cloud reports. Only read (GET)
 requests are made.
 """
 
@@ -40,6 +40,15 @@ TO_REDACT = {
     "userName",
     "casIp",
     "casPort",
+    "superDeviceSerial",
+    "resourceId",
+    "resourceName",
+    "name",
+    "secretKey",
+    "KMS",
+    "P2P",
+    "QOS",
+    "groupId",
 }
 
 # IoT feature props tried read-only; failures are recorded, not raised.
